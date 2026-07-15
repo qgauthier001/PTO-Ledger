@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>PTO Ledger</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+  * { box-sizing: border-box; }
+  :root {
+    --ink: #23302A;
+    --paper: #EFF1EA;
+    --paper-raised: #FFFFFF;
+    --line: #D7DCCE;
+    --muted: #6E7A68;
+    --teal: #2F6F6B;
+    --ochre: #A8752E;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    padding-bottom: 40px;
+  }
+  .lg-display { font-family: 'Fraunces', serif; }
+  .lg-mono { font-family: 'IBM Plex Mono', monospace; }
+  .lg-header { padding: 28px 20px 14px; border-bottom: 1px solid var(--line); background: var(--paper); }
+  .lg-title { font-size: 26px; font-style: italic; font-weight: 500; letter-spacing: -0.01em; }
+  .lg-sub { font-size: 12px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .lg-quickbar { display: flex; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
+  .lg-chip { display: flex; align-items: center; gap: 7px; font-size: 13px; background: var(--paper-raised); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  .lg-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+  .lg-nav { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 4px; gap: 8px; }
+  .lg-navbtn, .lg-iconbtn { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 8px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: var(--ink); flex-shrink: 0; font-size: 16px; cursor: pointer; }
+  .lg-backbtn { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 13px; color: var(--ink); display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .lg-month { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 600; }
+  .lg-grid { padding: 8px 12px 20px; }
+  .lg-weekrow, .lg-daysgrid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .lg-weekrow { margin-bottom: 4px; }
+  .lg-weekday { text-align: center; font-size: 11px; color: var(--muted); letter-spacing: 0.06em; padding: 6px 0; }
+  .lg-daysgrid { gap: 4px; }
+  .lg-day { aspect-ratio: 1; min-height: 52px; border-radius: 9px; border: 1px solid transparent; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 6px; gap: 3px; position: relative; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--ink); cursor: pointer; }
+  .lg-day.empty { visibility: hidden; }
+  .lg-day.today { border-color: var(--teal); font-weight: 600; }
+  .lg-badges { display: flex; gap: 2px; flex-wrap: wrap; justify-content: center; }
+  .lg-badge { font-size: 9px; line-height: 1; padding: 2px 4px; border-radius: 5px; color: #fff; font-family: 'IBM Plex Mono', monospace; }
+  .lg-yeargrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 10px 12px 20px; }
+  @media (min-width: 640px) { .lg-yeargrid { grid-template-columns: repeat(3, 1fr); } }
+  .lg-minicard { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: left; cursor: pointer; }
+  .lg-minicard.currentmonth { border-color: var(--teal); }
+  .lg-minihead { font-family: 'Fraunces', serif; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .lg-miniweekrow, .lg-minidaysgrid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .lg-miniweekday { font-size: 8px; color: var(--muted); text-align: center; }
+  .lg-miniday { font-size: 9px; text-align: center; padding: 2px 0; position: relative; color: var(--ink); }
+  .lg-miniday.today { font-weight: 700; color: var(--teal); }
+  .lg-minidot { width: 3px; height: 3px; border-radius: 50%; display: inline-block; margin: 0 1px; }
+  .lg-minidots { display: flex; justify-content: center; height: 4px; margin-top: 1px; }
+  .lg-backdrop { position: fixed; inset: 0; background: rgba(35,48,42,0.35); display: flex; align-items: flex-end; justify-content: center; z-index: 40; }
+  .lg-backdrop.centered { align-items: center; }
+  .lg-sheet { background: var(--paper-raised); width: 100%; max-width: 480px; border-radius: 18px 18px 0 0; padding: 20px 20px 28px; box-shadow: 0 -8px 30px rgba(0,0,0,0.15); max-height: 88vh; overflow-y: auto; }
+  .lg-modal { background: var(--paper-raised); width: 100%; max-width: 480px; border-radius: 18px; padding: 22px; margin: 20px; max-height: 86vh; overflow-y: auto; }
+  .lg-sheethandle { width: 40px; height: 4px; background: var(--line); border-radius: 4px; margin: 0 auto 14px; }
+  .lg-ledgerline { border-bottom: 1px dashed var(--line); padding: 12px 0; display: flex; justify-content: space-between; align-items: center; }
+  .lg-balancefig { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 600; }
+  .lg-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .lg-input, .lg-select, textarea.lg-input { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; background: var(--paper); color: var(--ink); }
+  .lg-btnrow { display: flex; gap: 8px; margin-top: 8px; }
+  .lg-hourbtn { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 9px 4px; font-size: 13px; background: var(--paper); color: var(--ink); cursor: pointer; }
+  .lg-hourbtn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .lg-primarybtn { width: 100%; background: var(--ink); color: var(--paper); border: none; border-radius: 10px; padding: 13px; font-size: 15px; font-weight: 500; margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+  .lg-secondarybtn { width: 100%; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 500; margin-top: 10px; cursor: pointer; }
+  .lg-textbtn { width: 100%; background: transparent; border: none; color: var(--muted); padding: 10px; font-size: 13px; text-align: center; cursor: pointer; }
+  .lg-fieldgroup { margin-bottom: 14px; }
+  .lg-personhead { font-family: 'Fraunces', serif; font-size: 16px; font-weight: 600; margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .lg-personhead.first { border-top: none; padding-top: 0; }
+  .lg-modalhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .lg-note { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .lg-summary { margin: 20px 16px 0; background: var(--paper-raised); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px 18px; }
+  .lg-summarytitle { font-family: 'Fraunces', serif; font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+  button { font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+// ---------- date helpers ----------
+const pad = (n) => String(n).padStart(2, "0");
+const toKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseKey = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const addDays = (d, n) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
+const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
+const addMonthsClamped = (d, k) => {
+  const day = d.getDate();
+  const totalM = d.getMonth() + k;
+  const y = d.getFullYear() + Math.floor(totalM / 12);
+  const m = ((totalM % 12) + 12) % 12;
+  return new Date(y, m, Math.min(day, daysInMonth(y, m)));
+};
+const nextEvent = (anchor, k, period) => (period === "biweekly" ? addDays(anchor, 14 * k) : addMonthsClamped(anchor, k));
+const countForward = (anchor, target, period) => { let c=0,k=1,e=nextEvent(anchor,k,period); while(e<=target && k<2000){c++;k++;e=nextEvent(anchor,k,period);} return c; };
+const countBackward = (anchor, target, period) => { let c=0,k=1,e=nextEvent(anchor,-k,period); while(e>target && k<2000){c++;k++;e=nextEvent(anchor,-k,period);} return c; };
+const sumEntries = (entries, personKey, lowerExclusive, upperInclusive) => {
+  let sum = 0;
+  for (const [key, val] of Object.entries(entries)) {
+    const d = parseKey(key);
+    if (d > lowerExclusive && d <= upperInclusive) sum += val[personKey] || 0;
+  }
+  return sum;
+};
+const getBalanceAsOf = (person, entries, personKey, targetDate) => {
+  if (!person || !person.asOf) return null;
+  const anchor = parseKey(person.asOf);
+  const base = Number(person.balance) || 0;
+  const rate = Number(person.rate) || 0;
+  const period = person.period || "biweekly";
+  if (sameDay(targetDate, anchor)) return base;
+  if (targetDate > anchor) {
+    const count = countForward(anchor, targetDate, period);
+    const used = sumEntries(entries, personKey, anchor, targetDate);
+    return base + count * rate - used;
+  } else {
+    const count = countBackward(anchor, targetDate, period);
+    const used = sumEntries(entries, personKey, targetDate, anchor);
+    return base - count * rate + used;
+  }
+};
+const fmtHrs = (n) => (n === null || n === undefined ? "—" : (Math.round(n * 10) / 10).toString());
+const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MONTH_ABBR = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const WEEKDAYS = ["S","M","T","W","T","F","S"];
+
+function buildMonthCells(year, month) {
+  const first = new Date(year, month, 1);
+  const startWeekday = first.getDay();
+  const total = daysInMonth(year, month);
+  const cells = [];
+  for (let i = 0; i < startWeekday; i++) cells.push(null);
+  for (let d = 1; d <= total; d++) cells.push(new Date(year, month, d));
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}
+
+const DEFAULT_SETTINGS = {
+  configured: false,
+  p1: { name: "You", balance: 80, asOf: toKey(new Date()), rate: 6.15, period: "biweekly" },
+  p2: { name: "Partner", balance: 80, asOf: toKey(new Date()), rate: 6.15, period: "biweekly" },
+};
+
+// ---------- state ----------
+const today = new Date();
+let settings = loadJSON("pto-ledger-settings", DEFAULT_SETTINGS);
+let entries = loadJSON("pto-ledger-entries", {});
+let viewMode = "year";
+let viewY = today.getFullYear();
+let viewM = today.getMonth();
+let selectedKey = null;
+let draftHours = { p1: 0, p2: 0 };
+let showSettingsModal = !settings.configured;
+let showSyncModal = false;
+let syncStatus = "";
+
+function loadJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return JSON.parse(JSON.stringify(fallback));
+    return JSON.parse(raw);
+  } catch (e) { return JSON.parse(JSON.stringify(fallback)); }
+}
+function persistSettings() { localStorage.setItem("pto-ledger-settings", JSON.stringify(settings)); }
+function persistEntries() { localStorage.setItem("pto-ledger-entries", JSON.stringify(entries)); }
+
+// ---------- actions ----------
+function goMonth(delta) {
+  let m = viewM + delta, y = viewY;
+  if (m < 0) { m = 11; y -= 1; }
+  if (m > 11) { m = 0; y += 1; }
+  viewM = m; viewY = y; render();
+}
+function goYear(delta) { viewY += delta; render(); }
+function goToday() { viewY = today.getFullYear(); viewM = today.getMonth(); viewMode = "month"; render(); }
+function openMonth(m) { viewM = m; viewMode = "month"; render(); }
+function backToYear() { viewMode = "year"; render(); }
+
+function openDay(key) {
+  selectedKey = key;
+  const ex = entries[key] || {};
+  draftHours = { p1: ex.p1 || 0, p2: ex.p2 || 0 };
+  render();
+}
+function closeDay() { selectedKey = null; render(); }
+function setDraftHour(person, h) { draftHours[person] = h; render(); }
+function setDraftHourCustom(person, val) { draftHours[person] = parseFloat(val) || 0; }
+function commitDay() {
+  const p1 = document.getElementById("custom-p1");
+  const p2 = document.getElementById("custom-p2");
+  if (p1 && p1.value !== "") draftHours.p1 = parseFloat(p1.value) || 0;
+  if (p2 && p2.value !== "") draftHours.p2 = parseFloat(p2.value) || 0;
+  const hasAny = draftHours.p1 > 0 || draftHours.p2 > 0;
+  if (hasAny) entries[selectedKey] = { p1: draftHours.p1 || 0, p2: draftHours.p2 || 0 };
+  else delete entries[selectedKey];
+  persistEntries();
+  selectedKey = null;
+  render();
+}
+
+function openSettingsModal() { showSettingsModal = true; render(); }
+function closeSettingsModal() { showSettingsModal = false; render(); }
+function saveSettingsModal() {
+  const read = (id) => document.getElementById(id).value;
+  const next = {
+    configured: true,
+    p1: { name: read("p1-name") || "Person 1", balance: parseFloat(read("p1-balance")) || 0, asOf: read("p1-asof"), rate: parseFloat(read("p1-rate")) || 0, period: read("p1-period") },
+    p2: { name: read("p2-name") || "Person 2", balance: parseFloat(read("p2-balance")) || 0, asOf: read("p2-asof"), rate: parseFloat(read("p2-rate")) || 0, period: read("p2-period") },
+  };
+  settings = next;
+  persistSettings();
+  showSettingsModal = false;
+  render();
+}
+
+function openSyncModal() { showSyncModal = true; syncStatus = ""; render(); }
+function closeSyncModal() { showSyncModal = false; render(); }
+function copySyncCode() {
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify({ settings, entries }))));
+  const ta = document.getElementById("sync-export");
+  ta.value = code;
+  ta.select();
+  ta.setSelectionRange(0, 99999);
+  try {
+    navigator.clipboard.writeText(code);
+    syncStatus = "Copied to clipboard. Paste it into the other phone's \u2018Paste code\u2019 box.";
+  } catch (e) {
+    syncStatus = "Code generated below \u2014 tap and hold to select all, then copy.";
+  }
+  render();
+  const ta2 = document.getElementById("sync-export");
+  if (ta2) { ta2.value = code; ta2.focus(); ta2.select(); }
+}
+function importSyncCode() {
+  const raw = document.getElementById("sync-import").value.trim();
+  if (!raw) return;
+  try {
+    const decoded = JSON.parse(decodeURIComponent(escape(atob(raw))));
+    if (!decoded.settings || !decoded.entries) throw new Error("bad payload");
+    settings = decoded.settings;
+    entries = { ...entries, ...decoded.entries };
+    persistSettings();
+    persistEntries();
+    syncStatus = "Imported successfully. This phone is now up to date.";
+    render();
+  } catch (e) {
+    syncStatus = "That code didn't look right \u2014 double check it was copied in full.";
+    render();
+  }
+}
+
+// ---------- render ----------
+function render() {
+  const todayP1 = settings.configured ? getBalanceAsOf(settings.p1, entries, "p1", today) : null;
+  const todayP2 = settings.configured ? getBalanceAsOf(settings.p2, entries, "p2", today) : null;
+  const yearEnd = new Date(viewY, 11, 31);
+  const yearEndP1 = settings.configured ? getBalanceAsOf(settings.p1, entries, "p1", yearEnd) : null;
+  const yearEndP2 = settings.configured ? getBalanceAsOf(settings.p2, entries, "p2", yearEnd) : null;
+
+  let html = `
+    <div class="lg-header">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div class="lg-title">PTO Ledger</div>
+          <div class="lg-sub">${settings.configured ? esc(settings.p1.name) + " & " + esc(settings.p2.name) : "not yet set up"}</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="lg-iconbtn" onclick="openSyncModal()" title="Sync between phones">\u21c4</button>
+          <button class="lg-iconbtn" onclick="openSettingsModal()" title="Settings">\u2699</button>
+        </div>
+      </div>
+      ${settings.configured ? `
+      <div class="lg-quickbar">
+        <div class="lg-chip"><span class="lg-dot" style="background:var(--teal)"></span>${esc(settings.p1.name)}: <span class="lg-mono">${fmtHrs(todayP1)}h</span> today</div>
+        <div class="lg-chip"><span class="lg-dot" style="background:var(--ochre)"></span>${esc(settings.p2.name)}: <span class="lg-mono">${fmtHrs(todayP2)}h</span> today</div>
+      </div>` : ""}
+    </div>
+  `;
+
+  if (viewMode === "year") {
+    html += `
+      <div class="lg-nav">
+        <button class="lg-navbtn" onclick="goYear(-1)">\u2039</button>
+        <div style="text-align:center;">
+          <div class="lg-month">${viewY}</div>
+          <button class="lg-textbtn" style="padding:2px;" onclick="goToday()">jump to today</button>
+        </div>
+        <button class="lg-navbtn" onclick="goYear(1)">\u203a</button>
+      </div>
+      <div class="lg-yeargrid">
+    `;
+    for (let m = 0; m < 12; m++) {
+      const cells = buildMonthCells(viewY, m);
+      const isCurrentMonth = viewY === today.getFullYear() && m === today.getMonth();
+      html += `<button class="lg-minicard${isCurrentMonth ? " currentmonth" : ""}" onclick="openMonth(${m})">
+        <div class="lg-minihead">${MONTH_ABBR[m]}</div>
+        <div class="lg-miniweekrow">${WEEKDAYS.map(w => `<div class="lg-miniweekday">${w}</div>`).join("")}</div>
+        <div class="lg-minidaysgrid">`;
+      for (const d of cells) {
+        if (!d) { html += `<div class="lg-miniday"></div>`; continue; }
+        const key = toKey(d);
+        const entry = entries[key];
+        const isToday = sameDay(d, today);
+        html += `<div class="lg-miniday${isToday ? " today" : ""}">${d.getDate()}
+          <div class="lg-minidots">
+            ${entry && entry.p1 > 0 ? `<span class="lg-minidot" style="background:var(--teal)"></span>` : ""}
+            ${entry && entry.p2 > 0 ? `<span class="lg-minidot" style="background:var(--ochre)"></span>` : ""}
+          </div>
+        </div>`;
+      }
+      html += `</div></button>`;
+    }
+    html += `</div>`;
+  } else {
+    const cells = buildMonthCells(viewY, viewM);
+    html += `
+      <div class="lg-nav">
+        <button class="lg-backbtn" onclick="backToYear()">\u2039 Year</button>
+        <div style="text-align:center;">
+          <div class="lg-month">${MONTH_NAMES[viewM]} ${viewY}</div>
+          <button class="lg-textbtn" style="padding:2px;" onclick="goToday()">jump to today</button>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button class="lg-navbtn" onclick="goMonth(-1)">\u2039</button>
+          <button class="lg-navbtn" onclick="goMonth(1)">\u203a</button>
+        </div>
+      </div>
+      <div class="lg-grid">
+        <div class="lg-weekrow">${WEEKDAYS.map(w => `<div class="lg-weekday">${w}</div>`).join("")}</div>
+        <div class="lg-daysgrid">
+    `;
+    for (const d of cells) {
+      if (!d) { html += `<div class="lg-day empty"></div>`; continue; }
+      const key = toKey(d);
+      const isToday = sameDay(d, today);
+      const entry = entries[key];
+      html += `<button class="lg-day${isToday ? " today" : ""}" onclick="openDay('${key}')">
+        ${d.getDate()}
+        ${entry && (entry.p1 > 0 || entry.p2 > 0) ? `<span class="lg-badges">
+          ${entry.p1 > 0 ? `<span class="lg-badge" style="background:var(--teal)">${entry.p1}h</span>` : ""}
+          ${entry.p2 > 0 ? `<span class="lg-badge" style="background:var(--ochre)">${entry.p2}h</span>` : ""}
+        </span>` : ""}
+      </button>`;
+    }
+    html += `</div></div>`;
+  }
+
+  if (settings.configured) {
+    html += `
+      <div class="lg-summary">
+        <div class="lg-summarytitle">Projected balance on Dec 31, ${viewY}</div>
+        <div class="lg-note" style="margin-bottom:10px;">Based on accrual rates and every day off marked so far this year.</div>
+        <div class="lg-ledgerline">
+          <span><span class="lg-dot" style="background:var(--teal);margin-right:8px;"></span>${esc(settings.p1.name)}</span>
+          <span class="lg-balancefig">${fmtHrs(yearEndP1)}h</span>
+        </div>
+        <div class="lg-ledgerline" style="border-bottom:none;">
+          <span><span class="lg-dot" style="background:var(--ochre);margin-right:8px;"></span>${esc(settings.p2.name)}</span>
+          <span class="lg-balancefig">${fmtHrs(yearEndP2)}h</span>
+        </div>
+      </div>
+    `;
+  }
+
+  // ---- day sheet ----
+  if (selectedKey) {
+    const selectedDate = parseKey(selectedKey);
+    const selP1 = settings.configured ? getBalanceAsOf(settings.p1, entries, "p1", selectedDate) : null;
+    const selP2 = settings.configured ? getBalanceAsOf(settings.p2, entries, "p2", selectedDate) : null;
+    const label = selectedDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    html += `
+      <div class="lg-backdrop" onclick="closeDay()">
+        <div class="lg-sheet" onclick="event.stopPropagation()">
+          <div class="lg-sheethandle"></div>
+          <div class="lg-modalhead">
+            <div class="lg-display" style="font-size:19px;font-weight:600;">${label}</div>
+            <button class="lg-iconbtn" onclick="closeDay()">\u2715</button>
+          </div>
+          ${!settings.configured ? `<div class="lg-note">Set up PTO details in settings to see projected balances here.</div>` : `
+          <div class="lg-ledgerline">
+            <span><span class="lg-dot" style="background:var(--teal);margin-right:8px;"></span>${esc(settings.p1.name)}</span>
+            <span class="lg-balancefig">${fmtHrs(selP1)}h</span>
+          </div>
+          <div class="lg-ledgerline">
+            <span><span class="lg-dot" style="background:var(--ochre);margin-right:8px;"></span>${esc(settings.p2.name)}</span>
+            <span class="lg-balancefig">${fmtHrs(selP2)}h</span>
+          </div>`}
+          <div style="margin-top:20px;">
+            <div class="lg-label">Mark time off \u2014 ${esc(settings.p1.name)}</div>
+            <div class="lg-btnrow">
+              ${[0,4,8].map(h => `<button class="lg-hourbtn${draftHours.p1===h?' active':''}" onclick="setDraftHour('p1',${h})">${h===0?"None":h+"h"}</button>`).join("")}
+              <input class="lg-input" id="custom-p1" type="number" inputmode="decimal" placeholder="Custom" style="flex:1;" value="${[0,4,8].includes(draftHours.p1) ? "" : draftHours.p1}" />
+            </div>
+          </div>
+          <div style="margin-top:16px;">
+            <div class="lg-label">Mark time off \u2014 ${esc(settings.p2.name)}</div>
+            <div class="lg-btnrow">
+              ${[0,4,8].map(h => `<button class="lg-hourbtn${draftHours.p2===h?' active':''}" onclick="setDraftHour('p2',${h})">${h===0?"None":h+"h"}</button>`).join("")}
+              <input class="lg-input" id="custom-p2" type="number" inputmode="decimal" placeholder="Custom" style="flex:1;" value="${[0,4,8].includes(draftHours.p2) ? "" : draftHours.p2}" />
+            </div>
+          </div>
+          <button class="lg-primarybtn" onclick="commitDay()">\u2713 Save day</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // ---- settings modal ----
+  if (showSettingsModal) {
+    const s = settings;
+    const personBlock = (pk, label, color, first) => `
+      <div class="lg-personhead${first ? " first" : ""}"><span class="lg-dot" style="background:${color};margin-right:8px;"></span>${label}</div>
+      <div class="lg-fieldgroup"><div class="lg-label">Name</div><input class="lg-input" id="${pk}-name" value="${esc(s[pk].name)}" /></div>
+      <div class="lg-fieldgroup"><div class="lg-label">Current balance (hours)</div><input class="lg-input" id="${pk}-balance" type="number" inputmode="decimal" value="${s[pk].balance}" /></div>
+      <div class="lg-fieldgroup"><div class="lg-label">Balance is accurate as of</div><input class="lg-input" id="${pk}-asof" type="date" value="${s[pk].asOf}" /></div>
+      <div class="lg-fieldgroup"><div class="lg-label">Hours accrued per pay period</div><input class="lg-input" id="${pk}-rate" type="number" inputmode="decimal" value="${s[pk].rate}" /></div>
+      <div class="lg-fieldgroup">
+        <div class="lg-label">Pay period frequency</div>
+        <select class="lg-select" id="${pk}-period">
+          <option value="biweekly" ${s[pk].period==="biweekly"?"selected":""}>Every 2 weeks, from the as-of date</option>
+          <option value="monthly" ${s[pk].period==="monthly"?"selected":""}>Monthly, same day each month</option>
+        </select>
+      </div>
+    `;
+    html += `
+      <div class="lg-backdrop centered" onclick="closeSettingsModal()">
+        <div class="lg-modal" onclick="event.stopPropagation()">
+          <div class="lg-modalhead">
+            <div class="lg-display" style="font-size:20px;font-weight:600;">PTO settings</div>
+            <button class="lg-iconbtn" onclick="closeSettingsModal()">\u2715</button>
+          </div>
+          <div class="lg-note" style="margin-bottom:6px;">Enter each person's current balance, the date it's accurate as of, and how PTO accrues.</div>
+          ${personBlock("p1", "Person 1", "var(--teal)", true)}
+          ${personBlock("p2", "Person 2", "var(--ochre)", false)}
+          <button class="lg-primarybtn" onclick="saveSettingsModal()">\u2713 Save settings</button>
+          ${settings.configured ? `<button class="lg-textbtn" onclick="closeSettingsModal()">Cancel</button>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  // ---- sync modal ----
+  if (showSyncModal) {
+    html += `
+      <div class="lg-backdrop centered" onclick="closeSyncModal()">
+        <div class="lg-modal" onclick="event.stopPropagation()">
+          <div class="lg-modalhead">
+            <div class="lg-display" style="font-size:20px;font-weight:600;">Sync phones</div>
+            <button class="lg-iconbtn" onclick="closeSyncModal()">\u2715</button>
+          </div>
+          <div class="lg-note" style="margin-bottom:10px;">This file saves data separately on each phone. Use this to copy your latest data over to the other phone.</div>
+          <div class="lg-label">1. On the phone with the latest data</div>
+          <button class="lg-secondarybtn" onclick="copySyncCode()">Generate & copy sync code</button>
+          <textarea class="lg-input" id="sync-export" rows="3" readonly style="margin-top:8px;font-size:11px;" placeholder="Tap the button above"></textarea>
+          <div class="lg-label" style="margin-top:18px;">2. On the other phone, paste it here</div>
+          <textarea class="lg-input" id="sync-import" rows="3" style="font-size:11px;" placeholder="Paste sync code here"></textarea>
+          <button class="lg-secondarybtn" onclick="importSyncCode()">Import this code</button>
+          ${syncStatus ? `<div class="lg-note" style="margin-top:10px;">${esc(syncStatus)}</div>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  document.getElementById("root").innerHTML = html;
+}
+
+function esc(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+render();
+</script>
+</body>
+</html>
